@@ -15,15 +15,23 @@ Skripti:
 
 ## Vaatimukset
 
-- Python 3
-- Python-paketit:
-  - `requests`
-  - `beautifulsoup4`
+- Python 3.9 tai uudempi
+- `requests`
+- `beautifulsoup4`
 
-Asenna riippuvuudet esimerkiksi:
+Suositeltu virtual environment-asennus Windowsissa:
 
 ```powershell
-python -m pip install requests beautifulsoup4
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Tarkista asetukset ennen ajon alkamista:
+
+```powershell
+python laske_kanssajuoksijat.py --help
 ```
 
 ## Käyttö
@@ -92,6 +100,22 @@ monimaraton_sivut_petri_juuti.csv
 
 Top 10 -tiedostot käyttävät puolipistettä erotinmerkkinä ja UTF-8 BOM -koodausta.
 
+Esimerkki kanssajuoksijoista:
+
+```csv
+Sija;Nimi;Yhteiset kisat
+1;Petri S. Juuti;195
+2;Jaana Lehtinen;178
+3;Pauli Kuosmanen;177
+```
+
+Esimerkki kisatiedostosta:
+
+```csv
+Sija;Kisa;Kanssajuoksijoita;URL
+1;Helsinki City Running Day – Helsinki 18.5.2019;77;https://juoksija.fi/tulokset-kisat/helsinki-city-running-day-helsinki-18-5-2019/
+```
+
 ## Välimuisti ja poikkeukset
 
 `hae_sivu_html` käyttää `sivu_valimuisti.json`-tiedostoa ladattujen HTML-sivujen välimuistina.
@@ -103,3 +127,13 @@ epätavallisille tulossivuille, kuten usean päivän tai kellonaikaisen osion si
 
 Koska välimuisti ja debug-, tulos- ja lokitiedostot ovat ajon tuotoksia, ne on määritetty
 `.gitignore`-tiedostossa ohitettaviksi versionhallinnassa.
+
+## Ongelmien selvittäminen
+
+- Jos nimet eivät tunnistu CSV-tiedostosta, tarkista että etunimi ja sukunimi ovat sarakkeissa C ja D.
+- Jos ajon aloitus pysähtyy heti, varmista että `100mcLista.csv` on saman kansion juuritasolla kuin skripti.
+- Jos verkosta lataaminen epäonnistuu, kokeile pienempää `--max-sivut`-arvoa tai suorita ajon alku
+  uudelleen välimuistia käyttäen.
+- Jos tulosta koskeva HTML-rakenne on poikkeava, aja `--debug-poikkeukset --debug-tekstit` ja tarkista
+  osioiden jakautuminen.
+- Isolla `--kaikki-sivut`-ajolla voi olla erittäin pitkä runtime. Aloita pienemmällä sivumäärällä.
