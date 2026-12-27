@@ -22,6 +22,8 @@ OMA_ETUNIMI = "Veikko"
 OMA_SUKUNIMI = "Punkka"
 
 OLETUS_MAX_ARKISTOSIVUT = 5
+OLETUS_VALIMUISTIN_TAYTE = 30
+OLETUS_HTTP_YRITYKSET = 3
 TULOSARKISTO_URL = "https://juoksija.fi/tulokset-kisat/page/{}/"
 
 HEADERS = {
@@ -61,7 +63,11 @@ SARJA_RIVI_KAAVA = re.compile(
 SIVU_NUMERO_KAAVA = re.compile(r"/tulokset-kisat/page/(\d+)/?")
 
 
-def hae_arkistosivujen_maara(valimuisti, paivita_valimuisti=False):
+def hae_arkistosivujen_maara(
+    valimuisti,
+    paivita_valimuisti=False,
+    valimuistin_max_paivaa=OLETUS_VALIMUISTIN_TAYTE,
+):
     """
     Hakee arkistosivujen kokonaismäärän navigaatiosta aina tuoreelta sivulta 1.
     Palauttaa (maara_tai_none, tuore_etusivu_haettu).
@@ -76,6 +82,7 @@ def hae_arkistosivujen_maara(valimuisti, paivita_valimuisti=False):
             valimuisti,
             paivita=True,
             viive=0.3,
+            valimuistin_max_paivaa=valimuistin_max_paivaa,
         )
         if html and not tuli_valimuistista:
             tuore_etusivu_haettu = True
@@ -142,6 +149,15 @@ def jasenna_argumentit():
             raise argparse.ArgumentTypeError("nimi ei saa olla tyhjä")
         return arvo
 
+    def ei_negatiivinen_kokonaisluku(arvo):
+        try:
+            luku = int(arvo)
+        except ValueError as e:
+            raise argparse.ArgumentTypeError("arvon tulee olla kokonaisluku") from e
+        if luku < 0:
+            raise argparse.ArgumentTypeError("arvon tulee olla vähintään 0")
+        return luku
+
     kaytto_esimerkit = """esimerkit:
   python laske_kanssajuoksijat.py
   python laske_kanssajuoksijat.py --kaikki-sivut --nimi-tunniste
@@ -171,6 +187,12 @@ def jasenna_argumentit():
         "--paivita-valimuisti",
         action="store_true",
         help="Ohita välimuisti ja lataa sivut uudelleen Juoksija.fi-palvelusta.",
+    )
+    parser.add_argument(
+        "--valimuistin-max-paivaa",
+        type=ei_negatiivinen_kokonaisluku,
+        default=OLETUS_VALIMUISTIN_TAYTE,
+        help=f"Ladataan vanhempi välimuistisivu uudelleen (oletus: {OLETUS_VALIMUISTIN_TAYTE}, 0=ei vanhenemistaarkistusta).",
     )
     parser.add_argument(
         "--debug-poikkeukset",
@@ -222,8 +244,15 @@ def lataa_json_sanakirja(polku):
     try:
         with p.open("r", encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, dict) else {}
-    except (OSError, json.JSONDecodeError):
+            if isinstance(data, dict):
+                return data
+            print(f"Varoitus: {p} ei sisällä JSON-objektia; käytetään tyhjää sanakirjaa.")
+            return {}
+    except json.JSONDecodeError as e:
+        print(f"Varoitus: {p} ei ole kelvollista JSON-dataa ({e.msg}); käytetään tyhjää sanakirjaa.")
+        return {}
+    except OSError as e:
+        print(f"Varoitus: {p} ei ole luettavissa: {e}; käytetään tyhjää sanakirjaa.")
         return {}
 
 
@@ -240,33 +269,103 @@ def lataa_poikkeukset(polku):
 def tallenna_valimuisti(polku, valimuisti):
     p = Path(polku)
     tmp = p.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        json.dump(valimuisti, f, ensure_ascii=False)
-    tmp.replace(p)
+    try:
+        with tmp.open("w", encoding="utf-8") as f:
+            json.dump(valimuisti, f, ensure_ascii=False)
+        tmp.replace(p)
+    except OSError as e:
+        print(f"Virhe: välimuistin {p} tallennus epäonnistui: {e}")
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
-def hae_sivu_html(url, valimuisti, paivita=False, viive=0.3):
+def valimuistisivu_on_tuore(merkinta, max_paivaa):
+    if max_paivaa <= 0:
+        return True
+    if not isinstance(merkinta, dict):
+        return False
+    haettu = merkinta.get("haettu")
+    if not haettu:
+        return True
+    try:
+        haettu_aika = datetime.datetime.fromisoformat(haettu)
+        if haettu_aika.tzinfo is None:
+            haettu_aika = haettu_aika.replace(tzinfo=datetime.timezone.utc)
+        ika = datetime.datetime.now(datetime.timezone.utc) - haettu_aika
+        return ika <= datetime.timedelta(days=max_paivaa)
+    except (TypeError, ValueError):
+        return True
+
+
+def hae_sivu_html(
+    url,
+    valimuisti,
+    paivita=False,
+    viive=0.3,
+    valimuistin_max_paivaa=OLETUS_VALIMUISTIN_TAYTE,
+):
     """Hakee sivun HTML:n välimuistista tai verkosta. Palauttaa (html, tuli_valimuistista)."""
     norm_url = normalisoi_url(url)
     if not paivita:
         for avain in (url, norm_url):
             if avain in valimuisti:
                 merkinta = valimuisti[avain]
-                if isinstance(merkinta, dict) and "html" in merkinta:
+                if (
+                    isinstance(merkinta, dict)
+                    and "html" in merkinta
+                    and valimuistisivu_on_tuore(merkinta, valimuistin_max_paivaa)
+                ):
                     return merkinta["html"], True
 
-    vastaus = requests.get(url, headers=HEADERS, timeout=15)
-    if vastaus.status_code != 200:
-        return None, False
+    viimeisin_virhe = None
+    for yritys in range(1, OLETUS_HTTP_YRITYKSET + 1):
+        try:
+            vastaus = requests.get(url, headers=HEADERS, timeout=20)
+            if vastaus.status_code in (429, 500, 502, 503, 504) and yritys < OLETUS_HTTP_YRITYKSET:
+                retry_after = vastaus.headers.get("Retry-After")
+                try:
+                    odotus = float(retry_after) if retry_after is not None else 1.0 * (2 ** (yritys - 1))
+                except (TypeError, ValueError):
+                    odotus = 1.0 * (2 ** (yritys - 1))
+                odotus = min(max(odotus, 0.0), 10.0)
+                if odotus:
+                    time.sleep(odotus)
+                continue
+            vastaus.raise_for_status()
+        except requests.RequestException as e:
+            viimeisin_virhe = e
+            vastaus = getattr(e, "response", None)
+            status = getattr(vastaus, "status_code", None)
+            if status is not None and status not in (429, 500, 502, 503, 504):
+                break
+            if status == 429:
+                retry_after = vastaus.headers.get("Retry-After")
+                try:
+                    odotus = float(retry_after) if retry_after is not None else 1.0 * (2 ** (yritys - 1))
+                except (TypeError, ValueError):
+                    odotus = 1.0 * (2 ** (yritys - 1))
+                odotus = min(max(odotus, 0.0), 10.0)
+            else:
+                odotus = min(1.0 * (2 ** (yritys - 1)), 10.0)
+            if yritys < OLETUS_HTTP_YRITYKSET and odotus:
+                time.sleep(odotus)
+            if yritys >= OLETUS_HTTP_YRITYKSET:
+                break
+        else:
+            html = vastaus.text
+            valimuisti[norm_url] = {
+                "html": html,
+                "haettu": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            }
+            if viive > 0:
+                time.sleep(viive)
+            return html, False
 
-    html = vastaus.text
-    valimuisti[norm_url] = {
-        "html": html,
-        "haettu": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-    }
-    if viive > 0:
-        time.sleep(viive)
-    return html, False
+    if viimeisin_virhe:
+        raise viimeisin_virhe
+    return None, False
 
 
 def onko_validi_pvm(pv, kk, vv=None):
@@ -340,14 +439,25 @@ def onko_yksittainen_tulossivu(url):
     return True
 
 
-def hae_tulossivujen_linkit(max_sivut, valimuisti, paivita_valimuisti):
+def hae_tulossivujen_linkit(
+    max_sivut,
+    valimuisti,
+    paivita_valimuisti,
+    valimuistin_max_paivaa=OLETUS_VALIMUISTIN_TAYTE,
+):
     """Kerää yksittäisten kisojen URL-osoitteet tulosarkistosivuilta."""
     linkit = set()
     for sivu_nro in range(1, max_sivut + 1):
         url = TULOSARKISTO_URL.format(sivu_nro)
         print(f"Haetaan arkistosivua {sivu_nro}/{max_sivut}: {url}")
         try:
-            html, _ = hae_sivu_html(url, valimuisti, paivita=paivita_valimuisti, viive=0.5)
+            html, _ = hae_sivu_html(
+                url,
+                valimuisti,
+                paivita=paivita_valimuisti,
+                viive=0.5,
+                valimuistin_max_paivaa=valimuistin_max_paivaa,
+            )
             if not html:
                 print(f"  Sivun {sivu_nro} haku pysähtyi tai epäonnistui.")
                 break
@@ -749,7 +859,9 @@ def main():
 
     valimuisti = lataa_json_sanakirja(VALIMUISTI_TIEDOSTO)
     nav_sivuja, tuore_etusivu_haettu = hae_arkistosivujen_maara(
-        valimuisti, args.paivita_valimuisti
+        valimuisti,
+        args.paivita_valimuisti,
+        args.valimuistin_max_paivaa,
     )
     if nav_sivuja is not None:
         print(f"Navigaatiosta tunnistettu arkistosivuja: {nav_sivuja}")
@@ -774,7 +886,12 @@ def main():
     if poikkeukset:
         print(f"Ladattiin {len(poikkeukset)} monimaraton-poikkeusta ({POIKKEUKSET_TIEDOSTO}).")
 
-    kisalinkit = hae_tulossivujen_linkit(max_sivut, valimuisti, args.paivita_valimuisti)
+    kisalinkit = hae_tulossivujen_linkit(
+        max_sivut,
+        valimuisti,
+        args.paivita_valimuisti,
+        args.valimuistin_max_paivaa,
+    )
     if args.debug_poikkeukset:
         for poikkeus_url in poikkeukset:
             if poikkeus_url not in kisalinkit:
@@ -793,15 +910,21 @@ def main():
     cache_aika_s = 0.0
     verkko_sivuja = 0
     verkko_aika_s = 0.0
+    epaonnistuneet_sivut = []
 
     for url in kisalinkit:
         norm_url = normalisoi_url(url)
         sivu_alku = time.perf_counter()
         try:
             html, tuli_valimuistista = hae_sivu_html(
-                norm_url, valimuisti, paivita=args.paivita_valimuisti, viive=0.3
+                norm_url,
+                valimuisti,
+                paivita=args.paivita_valimuisti,
+                viive=0.3,
+                valimuistin_max_paivaa=args.valimuistin_max_paivaa,
             )
             if not html:
+                epaonnistuneet_sivut.append(norm_url)
                 continue
 
             soup = BeautifulSoup(html, "html.parser")
@@ -872,6 +995,7 @@ def main():
 
         except requests.RequestException as e:
             print(f"Virhe sivulla {norm_url}: {e}")
+            epaonnistuneet_sivut.append(norm_url)
 
     valimuisti_muuttui = (
         len(valimuisti) != alkuperainen_koko
@@ -889,6 +1013,14 @@ def main():
         print("\nPoikkeuksilla jaetut sivut:")
         for u, maara in poikkeus_osiot_yhteensa.items():
             print(f"  - {maara} osiota | {u}")
+
+    print("\n" + "=" * 60)
+    print("HAKUTILANNE:")
+    print("=" * 60)
+    print(f"Onnistuneita yksittäisiä sivuja:     {len(kisalinkit) - len(set(epaonnistuneet_sivut))}")
+    print(f"Epäonnistuneita yksittäisiä sivuja:  {len(set(epaonnistuneet_sivut))}")
+    for epaonnistunut in sorted(set(epaonnistuneet_sivut)):
+        print(f"  - {epaonnistunut}")
 
     top10_juoksijat = sorted(
         juoksijalaskuri.items(),

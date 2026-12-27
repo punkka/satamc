@@ -50,6 +50,7 @@ Oletuksena kohdejuoksija on Veikko Punkka ja käyttöön otetaan enintään 5 ar
 -n, --max-sivut N       Käydä enintään N arkistosivua läpi
 --kaikki-sivut          Käy läpi kaikki navigaatiossa ilmoitetut arkistosivut
 --paivita-valimuisti    Ohita välimuisti ja lataa sivut uudelleen
+--valimuistin-max-paivaa N  Uudelleenlataa N päivää vanhemmat välimuistisivut
 --etunimi ETUNIMI       Valitse kohdejuoksijan etunimi
 --sukunimi SUKUNIMI     Valitse kohdejuoksijan sukunimi
 --nimi-tunniste         Lisää kohdejuoksijan nimi tulostiedostojen nimiin
@@ -121,6 +122,8 @@ Sija;Kisa;Kanssajuoksijoita;URL
 `hae_sivu_html` käyttää `sivu_valimuisti.json`-tiedostoa ladattujen HTML-sivujen välimuistina.
 Sivu tallennetaan välimuistiin verkosta ladattaessa. Välimuistissa olevia sivuja ei ladata uudelleen,
 ellei `--paivita-valimuisti` anneta.
+Oletuksena yli 30 vuorokautta vanhat välimuistisivut ladataan uudelleen.
+Vaihtoehdolla `--valimuistin-max-paivaa 0` vanhenemista ei oteta käyttöön.
 
 `monimaraton_poikkeukset.json` sisältää URL-kohtaisia jäsennykseen käytettäviä poikkeussääntöjä
 epätavallisille tulossivuille, kuten usean päivän tai kellonaikaisen osion sisältäville sivuille.
