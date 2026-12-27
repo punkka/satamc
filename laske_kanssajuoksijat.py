@@ -29,6 +29,7 @@ from satamc_output import (
     write_top_races,
     write_top_runners,
 )
+from satamc_html_output import write_html_reports
 from satamc_ranking import format_average, top_races, top_runners
 from satamc_scraping import (
     collect_race_links as hae_tulossivujen_linkit,
@@ -41,6 +42,7 @@ CSV_TIEDOSTO = SKRIPTIKANSIO / "100mcLista.csv"
 TULOS_CSV = SKRIPTIKANSIO / "top10_kanssajuoksijat.csv"
 KISAT_CSV = SKRIPTIKANSIO / "top10_kisat.csv"
 MONIMARATON_LOKI_CSV = SKRIPTIKANSIO / "monimaraton_sivut.csv"
+RAPORTTI_HTML = SKRIPTIKANSIO / "raportti.html"
 VALIMUISTI_TIEDOSTO = SKRIPTIKANSIO / "sivu_valimuisti.json"
 POIKKEUKSET_TIEDOSTO = SKRIPTIKANSIO / "monimaraton_poikkeukset.json"
 OMA_ETUNIMI = "Veikko"
@@ -50,15 +52,16 @@ OLETUS_MAX_ARKISTOSIVUT = 5
 OLETUS_VALIMUISTIN_TAYTE = DEFAULT_CACHE_DAYS
 
 
-def get_output_paths(args) -> tuple[Path, Path, Path]:
+def get_output_paths(args) -> tuple[Path, Path, Path, Path]:
     if args.nimi_tunniste:
         identifier = f"{args.etunimi}_{args.sukunimi}"
         return (
             Path(filename_with_identifier(TULOS_CSV, identifier)),
             Path(filename_with_identifier(KISAT_CSV, identifier)),
             Path(filename_with_identifier(MONIMARATON_LOKI_CSV, identifier)),
+            Path(filename_with_identifier(RAPORTTI_HTML, identifier)),
         )
-    return TULOS_CSV, KISAT_CSV, MONIMARATON_LOKI_CSV
+    return TULOS_CSV, KISAT_CSV, MONIMARATON_LOKI_CSV, RAPORTTI_HTML
 
 
 def load_target_runners(first_name: str, last_name: str) -> list[Runner]:
@@ -302,23 +305,31 @@ def write_analysis_outputs(
     runner_rankings: list[tuple[str, int]],
     race_rankings: list[RaceMatch],
     multi_marathon_log: list[MultiMarathonLog],
-    output_paths: tuple[Path | str, Path | str, Path | str],
+    output_paths: tuple[Path, Path, Path, Path],
 ) -> None:
-    runner_path, race_path, multi_marathon_path = output_paths
+    runner_path, race_path, multi_marathon_path, report_path = output_paths
     write_top_runners(runner_rankings, runner_path)
     write_top_races(race_rankings, race_path)
     print(f"\nTulokset tallennettu: {runner_path} ja {race_path}")
 
-    if not multi_marathon_log:
-        return
-    write_multi_marathon_log(multi_marathon_log, multi_marathon_path)
-    print("\n" + "=" * 60)
-    print(f"MAHDOLLISET MONIMARATONSIVUT ({len(multi_marathon_log)} kpl):")
-    print("=" * 60)
-    for entry in multi_marathon_log:
-        print(f"- {entry.title} [{entry.reasons}]")
-        print(f"  {entry.url}")
-    print(f"\nLoki tallennettu: {multi_marathon_path}")
+    if multi_marathon_log:
+        write_multi_marathon_log(multi_marathon_log, multi_marathon_path)
+        print("\n" + "=" * 60)
+        print(f"MAHDOLLISET MONIMARATONSIVUT ({len(multi_marathon_log)} kpl):")
+        print("=" * 60)
+        for entry in multi_marathon_log:
+            print(f"- {entry.title} [{entry.reasons}]")
+            print(f"  {entry.url}")
+        print(f"\nLoki tallennettu: {multi_marathon_path}")
+
+    html_paths = write_html_reports(
+        runner_rankings,
+        race_rankings,
+        multi_marathon_log,
+        (runner_path, race_path, multi_marathon_path),
+        report_path,
+    )
+    print("HTML-sivut tallennettu: " + ", ".join(str(path) for path in html_paths))
 
 
 def print_timing(start_time: float, result: AnalysisResult) -> None:

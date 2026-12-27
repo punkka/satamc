@@ -29,6 +29,7 @@ Skripti:
 - `satamc_models.py` — nimetyt juoksija-, osio-, kisatulos- ja lokitietueet
 - `satamc_ranking.py` — Top 10 -järjestäminen
 - `satamc_output.py` — syötejuoksijoiden luku ja CSV-tulosteiden kirjoitus
+- `satamc_html_output.py` — yhdistettyjen ja erillisten HTML-raporttien kirjoitus
 
 Suositeltu virtual environment-asennus Windowsissa:
 
@@ -112,6 +113,10 @@ Tulostiedostot tallennetaan skriptin kansioon. Ilman `--nimi-tunniste`-asetusta 
 | `top10_kanssajuoksijat.csv` | Kohdejuoksijan 10 yleisintä kanssajuoksijaa |
 | `top10_kisat.csv` | 10 kisaa, joissa oli eniten vertailtavia juoksijoita |
 | `monimaraton_sivut.csv` | Mahdolliset monimaraton- tai moniosakisasivut (vain, jos sivuja löytyy) |
+| `raportti.html` | Yhdistetty raportti kaikista tuloksista |
+| `top10_kanssajuoksijat.html` | Erillinen kanssajuoksijoiden HTML-sivu |
+| `top10_kisat.html` | Erillinen kisojen HTML-sivu |
+| `monimaraton_sivut.html` | Erillinen monimaraton-sivu (vain, jos sivuja löytyy) |
 
 Nimetty ajon tunniste luo vastaavat nimetyt tiedostot, esimerkiksi:
 
@@ -119,9 +124,14 @@ Nimetty ajon tunniste luo vastaavat nimetyt tiedostot, esimerkiksi:
 top10_kanssajuoksijat_petri_juuti.csv
 top10_kisat_petri_juuti.csv
 monimaraton_sivut_petri_juuti.csv
+raportti_petri_juuti.html
+top10_kanssajuoksijat_petri_juuti.html
+top10_kisat_petri_juuti.html
+monimaraton_sivut_petri_juuti.html
 ```
 
-Top 10 -tiedostot käyttävät puolipistettä erotinmerkkinä ja UTF-8 BOM -koodausta.
+HTML-sivut ovat itsenäisiä tiedostoja, käyttävät sisäistä muotoilua eivätkä tarvitse verkkoyhteyttä.
+Top 10 -CSV-tiedostot käyttävät puolipistettä erotinmerkkinä ja UTF-8 BOM -koodausta.
 
 Esimerkki kanssajuoksijoista:
 

@@ -1,7 +1,11 @@
 /debug_osiot*.txt
+/monimaraton_sivut*.html
 /monimaraton_sivut*.csv
+/raportti*.html
 /sivu_valimuisti.json
+/top10_kanssajuoksijat*.html
 /top10_kanssajuoksijat*.csv
+/top10_kisat*.html
 /top10_kisat*.csv
 
 __pycache__/
