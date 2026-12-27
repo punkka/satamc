@@ -11,12 +11,13 @@ import requests
 from bs4 import BeautifulSoup
 
 # --- ASETUKSET ---
-CSV_TIEDOSTO = "100mcLista.csv"
-TULOS_CSV = "top10_kanssajuoksijat.csv"
-KISAT_CSV = "top10_kisat.csv"
-MONIMARATON_LOKI_CSV = "monimaraton_sivut.csv"
-VALIMUISTI_TIEDOSTO = "sivu_valimuisti.json"
-POIKKEUKSET_TIEDOSTO = "monimaraton_poikkeukset.json"
+SKRIPTIKANSIO = Path(__file__).resolve().parent
+CSV_TIEDOSTO = SKRIPTIKANSIO / "100mcLista.csv"
+TULOS_CSV = SKRIPTIKANSIO / "top10_kanssajuoksijat.csv"
+KISAT_CSV = SKRIPTIKANSIO / "top10_kisat.csv"
+MONIMARATON_LOKI_CSV = SKRIPTIKANSIO / "monimaraton_sivut.csv"
+VALIMUISTI_TIEDOSTO = SKRIPTIKANSIO / "sivu_valimuisti.json"
+POIKKEUKSET_TIEDOSTO = SKRIPTIKANSIO / "monimaraton_poikkeukset.json"
 OMA_ETUNIMI = "Veikko"
 OMA_SUKUNIMI = "Punkka"
 
@@ -126,6 +127,21 @@ def tee_tiedostonimi_tunnisteella(polku, tunniste):
     return str(p.with_name(f"{p.stem}_{siisti}{p.suffix}"))
 
 def jasenna_argumentit():
+    def positiivinen_kokonaisluku(arvo):
+        try:
+            luku = int(arvo)
+        except ValueError as e:
+            raise argparse.ArgumentTypeError("arvon tulee olla kokonaisluku") from e
+        if luku < 1:
+            raise argparse.ArgumentTypeError("arvon tulee olla vähintään 1")
+        return luku
+
+    def ei_tyhja_nimi(arvo):
+        arvo = arvo.strip()
+        if not arvo:
+            raise argparse.ArgumentTypeError("nimi ei saa olla tyhjä")
+        return arvo
+
     kaytto_esimerkit = """esimerkit:
   python laske_kanssajuoksijat.py
   python laske_kanssajuoksijat.py --kaikki-sivut --nimi-tunniste
@@ -142,7 +158,7 @@ def jasenna_argumentit():
     parser.add_argument(
         "-n",
         "--max-sivut",
-        type=int,
+        type=positiivinen_kokonaisluku,
         default=OLETUS_MAX_ARKISTOSIVUT,
         help=f"Läpikäytävien arkistosivujen enimmäismäärä (oletus: {OLETUS_MAX_ARKISTOSIVUT})",
     )
@@ -159,7 +175,7 @@ def jasenna_argumentit():
     parser.add_argument(
         "--debug-poikkeukset",
         action="store_true",
-        help="Tulosta poikkeuslistan sivujen (kuten kolmen monimaraton-sivun) osiot ja Veikon osumat.",
+        help="Tulosta poikkeuslistan sivujen osiot ja kohdejuoksijan osumat.",
     )
     parser.add_argument(
         "--debug-tekstit",
@@ -168,11 +184,13 @@ def jasenna_argumentit():
     )
     parser.add_argument(
         "--etunimi",
+        type=ei_tyhja_nimi,
         default=OMA_ETUNIMI,
         help=f"Kohdejuoksijan etunimi (oletus: {OMA_ETUNIMI})",
     )
     parser.add_argument(
         "--sukunimi",
+        type=ei_tyhja_nimi,
         default=OMA_SUKUNIMI,
         help=f"Kohdejuoksijan sukunimi (oletus: {OMA_SUKUNIMI})",
     )
@@ -635,18 +653,29 @@ def arvioi_monimaraton_sivu(url, otsikko, artikkeli_teksti_raaka, osiot):
 
 
 def tulosta_debug_poikkeukset(
-    url, otsikko, tila, osiot, juoksijat=None, nayta_tekstit=False
+    url,
+    otsikko,
+    tila,
+    osiot,
+    kohde_etunimi=OMA_ETUNIMI,
+    kohde_sukunimi=OMA_SUKUNIMI,
+    juoksijat=None,
+    nayta_tekstit=False,
 ):
-    """Tulostaa poikkeussivun osiojaon, Veikko Punkan osumat ja haluttaessa osioiden tekstit."""
+    """Tulostaa poikkeussivun osiojaon, kohdejuoksijan osumat ja haluttaessa osioiden tekstit."""
     print(f"\n[DEBUG POIKKEUS] {otsikko}")
     print(f"  URL: {url} | tila={tila} | osioita={len(osiot)}")
     for idx, (nimi, teksti) in enumerate(osiot, start=1):
         teksti_lower = " ".join(teksti.lower().split())
-        veikko_osuma = nimi_loytyy_tekstista(teksti_lower, OMA_ETUNIMI, OMA_SUKUNIMI)
-        print(
-            f"    {idx}. Veikko={str(veikko_osuma):<5} | {len(teksti):6d} merkkiä | {nimi[:90]}"
+        kohde_osuma = nimi_loytyy_tekstista(
+            teksti_lower, kohde_etunimi, kohde_sukunimi
         )
-        if juoksijat and veikko_osuma:
+        kohde_nimi = f"{kohde_etunimi} {kohde_sukunimi}"
+        print(
+            f"    {idx}. {kohde_nimi}={str(kohde_osuma):<5} | "
+            f"{len(teksti):6d} merkkiä | {nimi[:90]}"
+        )
+        if juoksijat and kohde_osuma:
             loytyneet = [
                 f"{etu} {suku}"
                 for etu, suku in juoksijat
@@ -789,6 +818,8 @@ def main():
                     otsikko,
                     tila,
                     osiot,
+                    kohde_etunimi=kohde_etunimi,
+                    kohde_sukunimi=kohde_sukunimi,
                     juoksijat=juoksijat,
                     nayta_tekstit=args.debug_tekstit,
                 )
@@ -859,8 +890,14 @@ def main():
         for u, maara in poikkeus_osiot_yhteensa.items():
             print(f"  - {maara} osiota | {u}")
 
-    top10_juoksijat = juoksijalaskuri.most_common(10)
-    top10_kisat = sorted(omat_kisat, key=lambda x: x[2], reverse=True)[:10]
+    top10_juoksijat = sorted(
+        juoksijalaskuri.items(),
+        key=lambda x: (-x[1], x[0].casefold()),
+    )[:10]
+    top10_kisat = sorted(
+        omat_kisat,
+        key=lambda x: (-x[2], x[1].casefold(), x[0]),
+    )[:10]
 
     print("\n" + "=" * 60)
     print(f"Läpikäytyjä omia kisaosioita: {len(omat_kisat)}")
