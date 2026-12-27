@@ -1,4 +1,5 @@
-from typing import NamedTuple
+from collections import Counter
+from typing import Any, NamedTuple
 
 
 class Runner(NamedTuple):
@@ -23,3 +24,23 @@ class MultiMarathonLog(NamedTuple):
     section_count: int
     marathon_mentions: int
     reasons: str
+
+
+class RacePageBatch(NamedTuple):
+    cache: dict[str, Any]
+    exceptions: dict[str, dict[str, str]]
+    race_links: list[str]
+    initial_cache_size: int
+    fresh_front_page_fetched: bool
+
+
+class AnalysisResult(NamedTuple):
+    runner_counts: Counter[str]
+    races: list[RaceMatch]
+    multi_marathon_log: list[MultiMarathonLog]
+    exception_sections: Counter[str]
+    failed_pages: list[str]
+    cached_page_count: int
+    cached_seconds: float
+    network_page_count: int
+    network_seconds: float
