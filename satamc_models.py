@@ -7,6 +7,12 @@ class Runner(NamedTuple):
     last_name: str
 
 
+class RunnerRanking(NamedTuple):
+    rank: int
+    name: str
+    common_race_count: int
+
+
 class RaceSection(NamedTuple):
     name: str
     text: str

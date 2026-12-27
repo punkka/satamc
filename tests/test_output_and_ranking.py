@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from collections import Counter
 
-from satamc_models import MultiMarathonLog, RaceMatch, Runner
+from satamc_models import MultiMarathonLog, RaceMatch, Runner, RunnerRanking
 from satamc_output import (
     filename_with_identifier,
     read_runners,
@@ -49,7 +49,7 @@ class OutputAndRankingTests(unittest.TestCase):
             runners_path = root / "runners.csv"
             races_path = root / "races.csv"
             log_path = root / "multi.csv"
-            write_top_runners([("Ada Runner", 3)], runners_path)
+            write_top_runners([RunnerRanking(1, "Ada Runner", 3)], runners_path)
             write_top_races([RaceMatch("url", "Race", 2)], races_path)
             write_multi_marathon_log(
                 [MultiMarathonLog("Event", "url", 2, 4, "multiple dates")],
@@ -82,7 +82,10 @@ class OutputAndRankingTests(unittest.TestCase):
     def test_rankings_have_deterministic_tie_breaks(self):
         self.assertEqual(
             top_runners(Counter({"Zulu": 2, "Ada": 2})),
-            [("Ada", 2), ("Zulu", 2)],
+            [
+                RunnerRanking(1, "Ada", 2),
+                RunnerRanking(1, "Zulu", 2),
+            ],
         )
         races = [
             RaceMatch("z-url", "Zulu Race", 4),
@@ -91,6 +94,37 @@ class OutputAndRankingTests(unittest.TestCase):
         self.assertEqual([race.title for race in top_races(races)], ["Alpha Race", "Zulu Race"])
         self.assertEqual(format_average(0, 0), "ei näytteitä")
         self.assertEqual(format_average(1, 2), "0.500 s (2 sivua)")
+
+    def test_runner_ties_share_competition_rank_in_csv(self):
+        rankings = top_runners(
+            Counter(
+                {
+                    "First": 10,
+                    "Second": 9,
+                    "Third": 8,
+                    "Markku Lauste": 7,
+                    "Pekka Rutanen": 7,
+                    "Next": 6,
+                }
+            )
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "runners.csv"
+            write_top_runners(rankings, path)
+
+            rows = path.read_text(encoding="utf-8-sig").splitlines()[1:]
+
+        self.assertEqual(
+            rows,
+            [
+                "1;First;10",
+                "2;Second;9",
+                "3;Third;8",
+                "4;Markku Lauste;7",
+                "4;Pekka Rutanen;7",
+                "6;Next;6",
+            ],
+        )
 
 
 if __name__ == "__main__":

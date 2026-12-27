@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from typing import Union
 
-from satamc_models import MultiMarathonLog, RaceMatch, Runner
+from satamc_models import MultiMarathonLog, RaceMatch, Runner, RunnerRanking
 
 CSV_OUTPUT_ENCODING = "utf-8-sig"
 CSV_DELIMITER = ";"
@@ -63,12 +63,16 @@ def read_runners(
     return list(dict.fromkeys(runners))
 
 
-def write_top_runners(runners: list[tuple[str, int]], path: Union[str, Path]) -> None:
+def write_top_runners(
+    runners: list[RunnerRanking], path: Union[str, Path]
+) -> None:
     with Path(path).open("w", encoding=CSV_OUTPUT_ENCODING, newline="") as output:
         writer = csv.writer(output, delimiter=CSV_DELIMITER)
         writer.writerow(["Sija", "Nimi", "Yhteiset kisat"])
-        for rank, (name, count) in enumerate(runners, start=1):
-            writer.writerow([rank, name, count])
+        for runner in runners:
+            writer.writerow(
+                [runner.rank, runner.name, runner.common_race_count]
+            )
 
 
 def write_top_races(races: list[RaceMatch], path: Union[str, Path]) -> None:

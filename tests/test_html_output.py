@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from satamc_html_output import write_html_reports
-from satamc_models import MultiMarathonLog, RaceMatch
+from satamc_models import MultiMarathonLog, RaceMatch, RunnerRanking
 
 
 class HtmlOutputTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class HtmlOutputTests(unittest.TestCase):
             race_url = "https://juoksija.fi/race/?source=report&id=1"
 
             generated_paths = write_html_reports(
-                [(runner_name, 2)],
+                [RunnerRanking(1, runner_name, 2)],
                 [RaceMatch(race_url, "Race <Night>", 3)],
                 [MultiMarathonLog("Event & More", race_url, 2, 4, "<multiple dates>")],
                 csv_paths,
@@ -78,6 +78,33 @@ class HtmlOutputTests(unittest.TestCase):
             document = report_path.read_text(encoding="utf-8")
             self.assertIn("javascript:alert(1)", document)
             self.assertNotIn("<a href=", document)
+
+    def test_runner_ties_keep_their_shared_rank_in_html(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            csv_paths = (
+                root / "runners.csv",
+                root / "races.csv",
+                root / "multi.csv",
+            )
+            report_path = root / "report.html"
+
+            write_html_reports(
+                [
+                    RunnerRanking(4, "Markku Lauste", 7),
+                    RunnerRanking(4, "Pekka Rutanen", 7),
+                    RunnerRanking(6, "Next Runner", 6),
+                ],
+                [],
+                [],
+                csv_paths,
+                report_path,
+            )
+
+            document = report_path.read_text(encoding="utf-8")
+            self.assertIn("<td>4</td><td>Markku Lauste</td><td>7</td>", document)
+            self.assertIn("<td>4</td><td>Pekka Rutanen</td><td>7</td>", document)
+            self.assertIn("<td>6</td><td>Next Runner</td><td>6</td>", document)
 
     def test_omits_empty_multi_marathon_page_but_shows_combined_empty_state(self):
         with tempfile.TemporaryDirectory() as directory:

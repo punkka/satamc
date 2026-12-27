@@ -21,7 +21,14 @@ from satamc_cache import (
     save_cache as tallenna_valimuisti,
 )
 from satamc_cli import parse_arguments
-from satamc_models import AnalysisResult, MultiMarathonLog, RaceMatch, RacePageBatch, Runner
+from satamc_models import (
+    AnalysisResult,
+    MultiMarathonLog,
+    RaceMatch,
+    RacePageBatch,
+    Runner,
+    RunnerRanking,
+)
 from satamc_output import (
     filename_with_identifier,
     read_runners,
@@ -282,7 +289,7 @@ def print_search_status(batch: RacePageBatch, result: AnalysisResult) -> None:
 
 
 def print_rankings(
-    runner_rankings: list[tuple[str, int]],
+    runner_rankings: list[RunnerRanking],
     race_rankings: list[RaceMatch],
     total_race_count: int,
 ) -> None:
@@ -290,8 +297,11 @@ def print_rankings(
     print(f"Läpikäytyjä omia kisaosioita: {total_race_count}")
     print("TOP 10 KANSSAJUOKSIJAT (kaikki matkat):")
     print("=" * 60)
-    for rank, (name, count) in enumerate(runner_rankings, start=1):
-        print(f"{rank:2d}. {name:<28} {count} yhteistä kisaa")
+    for runner in runner_rankings:
+        print(
+            f"{runner.rank:2d}. {runner.name:<28} "
+            f"{runner.common_race_count} yhteistä kisaa"
+        )
 
     print("\n" + "=" * 60)
     print("TOP 10 KISAT (eniten 100+ kanssajuoksijoita):")
@@ -302,7 +312,7 @@ def print_rankings(
 
 
 def write_analysis_outputs(
-    runner_rankings: list[tuple[str, int]],
+    runner_rankings: list[RunnerRanking],
     race_rankings: list[RaceMatch],
     multi_marathon_log: list[MultiMarathonLog],
     output_paths: tuple[Path, Path, Path, Path],

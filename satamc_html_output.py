@@ -2,7 +2,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from satamc_models import MultiMarathonLog, RaceMatch
+from satamc_models import MultiMarathonLog, RaceMatch, RunnerRanking
 
 
 def _safe_link(url: str) -> str:
@@ -80,7 +80,7 @@ def _write_page(path: Path, title: str, sections: list[str]) -> None:
 
 
 def write_html_reports(
-    runner_rankings: list[tuple[str, int]],
+    runner_rankings: list[RunnerRanking],
     race_rankings: list[RaceMatch],
     multi_marathon_log: list[MultiMarathonLog],
     csv_paths: tuple[Path, Path, Path],
@@ -90,8 +90,8 @@ def write_html_reports(
         path.with_suffix(".html") for path in csv_paths
     )
     runner_rows = [
-        [str(rank), name, str(count)]
-        for rank, (name, count) in enumerate(runner_rankings, start=1)
+        [str(runner.rank), runner.name, str(runner.common_race_count)]
+        for runner in runner_rankings
     ]
     race_rows = [
         [str(rank), race.title, str(race.fellow_runner_count), race.url]

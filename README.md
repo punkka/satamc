@@ -223,6 +223,9 @@ monimaraton_sivut_petri_juuti.html
 
 HTML-sivut ovat itsenäisiä tiedostoja, käyttävät sisäistä muotoilua eivätkä tarvitse verkkoyhteyttä.
 Top 10 -CSV-tiedostot käyttävät puolipistettä erotinmerkkinä ja UTF-8 BOM -koodausta.
+Juoksijat järjestetään yhteisten kisojen määrän mukaan laskevasti. Saman määrän saaneet jakavat
+sijoituksen; nimet näytetään tasatilanteessa aakkosjärjestyksessä, joka ei vaikuta sijoitukseen.
+Sijoitus noudattaa kilpailusijoitusta: esimerkiksi 4, 4, 6 (sijaa 5 ei näytetä).
 
 Esimerkki kanssajuoksijoista:
 
