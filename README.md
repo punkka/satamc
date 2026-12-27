@@ -105,13 +105,13 @@ CSV-erotin tunnistetaan puolipisteen ja pilkun perusteella.
 
 ## Tulostiedostot
 
-Ilman `--nimi-tunniste`-asetusta skripti luo:
+Tulostiedostot tallennetaan skriptin kansioon. Ilman `--nimi-tunniste`-asetusta skripti luo:
 
 | Tiedosto | Sisältö |
 | --- | --- |
 | `top10_kanssajuoksijat.csv` | Kohdejuoksijan 10 yleisintä kanssajuoksijaa |
 | `top10_kisat.csv` | 10 kisaa, joissa oli eniten vertailtavia juoksijoita |
-| `monimaraton_sivut.csv` | Mahdolliset monimaraton- tai moniosakisasivut |
+| `monimaraton_sivut.csv` | Mahdolliset monimaraton- tai moniosakisasivut (vain, jos sivuja löytyy) |
 
 Nimetty ajon tunniste luo vastaavat nimetyt tiedostot, esimerkiksi:
 
@@ -141,7 +141,7 @@ Sija;Kisa;Kanssajuoksijoita;URL
 
 ## Välimuisti ja poikkeukset
 
-`hae_sivu_html` käyttää `sivu_valimuisti.json`-tiedostoa ladattujen HTML-sivujen välimuistina.
+`fetch_page` käyttää `sivu_valimuisti.json`-tiedostoa ladattujen HTML-sivujen välimuistina.
 Sivu tallennetaan välimuistiin verkosta ladattaessa. Välimuistissa olevia sivuja ei ladata uudelleen,
 ellei `--paivita-valimuisti` anneta.
 Oletuksena yli 30 vuorokautta vanhat välimuistisivut ladataan uudelleen.

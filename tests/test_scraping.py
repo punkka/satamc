@@ -42,7 +42,7 @@ class ScrapingTests(unittest.TestCase):
             page_count, fetched_freshly = get_archive_page_count({})
         self.assertEqual(page_count, 9)
         self.assertTrue(fetched_freshly)
-        self.assertTrue(fetch.call_args.kwargs["force_refresh"])
+        self.assertFalse(fetch.call_args.kwargs["force_refresh"])
 
 
 if __name__ == "__main__":

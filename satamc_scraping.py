@@ -18,7 +18,7 @@ def get_archive_page_count(cache, force_refresh=False, max_age_days=30):
         html, from_cache = fetch_page(
             archive_url,
             cache,
-            force_refresh=True,
+            force_refresh=force_refresh,
             delay=0.3,
             max_age_days=max_age_days,
         )
