@@ -53,6 +53,17 @@ Aja skripti oletusasetuksilla:
 python laske_kanssajuoksijat.py
 ```
 
+## Testit
+
+Testit käyttävät Pythonin standardikirjaston `unittest`-testirunkoa. Aja koko
+offline-testikokonaisuus projektin juuresta:
+
+```powershell
+python -m unittest discover -v
+```
+
+Verkkopyynnöt testataan mockeilla, joten testit eivät lataa Juoksija.fi:stä sivuja.
+
 Oletuksena kohdejuoksija on Veikko Punkka ja käyttöön otetaan enintään 5 arkistosivua.
 
 ### Lisävaihtoehdot

@@ -1,8 +1,7 @@
 import datetime
 import re
+from collections.abc import Iterable
 from typing import Optional
-
-from bs4 import BeautifulSoup
 
 from satamc_cache import normalize_url
 from satamc_models import MultiMarathonLog, RaceSection, Runner
@@ -211,6 +210,19 @@ def name_is_in_text(text_lower: str, first_name: str, last_name: str) -> bool:
         patterns.append(rf"(?<!\w){last}\s+{remaining_first}\s+{primary_first}(?!\w)")
         patterns.append(rf"(?<!\w){primary_first}\s+{last}(?!\w)")
     return any(re.search(pattern, text_lower) is not None for pattern in patterns)
+
+
+def matching_runner_names(text_lower: str, runners: Iterable[Runner]) -> list[str]:
+    names = []
+    seen = set()
+    for runner in runners:
+        name = f"{runner.first_name} {runner.last_name}"
+        if name not in seen and name_is_in_text(
+            text_lower, runner.first_name, runner.last_name
+        ):
+            seen.add(name)
+            names.append(name)
+    return names
 
 
 def extract_valid_dates(text: str) -> set[str]:

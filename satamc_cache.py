@@ -147,7 +147,7 @@ def fetch_page(
             status = getattr(failed_response, "status_code", None)
             if status is not None and status not in (429, 500, 502, 503, 504):
                 break
-            if status == 429:
+            if status == 429 and failed_response is not None:
                 retry_after = failed_response.headers.get("Retry-After")
                 try:
                     wait = (

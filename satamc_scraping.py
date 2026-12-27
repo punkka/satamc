@@ -50,6 +50,8 @@ def get_archive_page_count(cache, force_refresh=False, max_age_days=30):
 
     page_numbers = []
     for href in links:
+        if not isinstance(href, str):
+            continue
         match = ARCHIVE_PAGE_PATTERN.search(href)
         if match:
             page_numbers.append(int(match.group(1)))
@@ -83,7 +85,10 @@ def collect_race_links(max_pages, cache, force_refresh, max_age_days=30):
 
             soup = BeautifulSoup(html, "html.parser")
             for anchor in soup.find_all("a", href=True):
-                href = anchor["href"].split("#")[0].split("?")[0]
+                href = anchor.get("href")
+                if not isinstance(href, str):
+                    continue
+                href = href.split("#")[0].split("?")[0]
                 normalized_url = normalize_url(href)
                 if is_individual_race_url(normalized_url):
                     links.add(normalized_url)

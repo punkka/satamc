@@ -7,6 +7,7 @@ from satamc_parsing import (
     evaluate_multi_marathon_page as arvioi_monimaraton_sivu,
     extract_article_text as poimi_artikkelin_teksti,
     extract_title as poimi_otsikko,
+    matching_runner_names,
     name_is_in_text as nimi_loytyy_tekstista,
     print_exception_debug as tulosta_debug_poikkeukset,
     select_sections as valitse_osiot,
@@ -164,10 +165,10 @@ def main():
                     otsikko,
                     tila,
                     osiot,
-                    kohde_etunimi=kohde_etunimi,
-                    kohde_sukunimi=kohde_sukunimi,
-                    juoksijat=juoksijat,
-                    nayta_tekstit=args.debug_tekstit,
+                    target_first_name=kohde_etunimi,
+                    target_last_name=kohde_sukunimi,
+                    runners=juoksijat,
+                    show_text=args.debug_tekstit,
                 )
                 
             if kaytettiin_poikkeusta:
@@ -179,15 +180,10 @@ def main():
                 teksti_lower = " ".join(osio_teksti.lower().split())
                 if nimi_loytyy_tekstista(teksti_lower, kohde_etunimi, kohde_sukunimi):
                     oma_osuma_sivulla = True
-                    kisan_kanssajuoksijat = 0
-                    loytyneet_osiossa = set()
-                    for etu, suku in juoksijat:
-                        if nimi_loytyy_tekstista(teksti_lower, etu, suku):
-                            nimi_avain = f"{etu} {suku}"
-                            if nimi_avain not in loytyneet_osiossa:
-                                loytyneet_osiossa.add(nimi_avain)
-                                juoksijalaskuri[nimi_avain] += 1
-                                kisan_kanssajuoksijat += 1
+                    kanssajuoksijat = matching_runner_names(teksti_lower, juoksijat)
+                    for nimi in kanssajuoksijat:
+                        juoksijalaskuri[nimi] += 1
+                    kisan_kanssajuoksijat = len(kanssajuoksijat)
 
                     kisan_nimi = (
                         otsikko if osio_nimi == "koko sivu" else f"{otsikko} — {osio_nimi}"
