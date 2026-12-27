@@ -19,6 +19,17 @@ Skripti:
 - `requests`
 - `beautifulsoup4`
 
+## Rakenne
+
+- `laske_kanssajuoksijat.py` — komentorivin käynnistys ja analyysin työnkulun orkestrointi
+- `satamc_cli.py` — komentoriviargumenttien käsittely
+- `satamc_cache.py` — HTTP-pyynnöt, välimuisti ja poikkeusasetusten lataus
+- `satamc_scraping.py` — arkiston navigointi ja kisalinkkien keruu
+- `satamc_parsing.py` — tulossivujen HTML-, osio-, nimi- ja päivämääräjäsennys
+- `satamc_models.py` — nimetyt juoksija-, osio-, kisatulos- ja lokitietueet
+- `satamc_ranking.py` — Top 10 -järjestäminen
+- `satamc_output.py` — syötejuoksijoiden luku ja CSV-tulosteiden kirjoitus
+
 Suositeltu virtual environment-asennus Windowsissa:
 
 ```powershell
