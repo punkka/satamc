@@ -159,6 +159,7 @@ python laske_kanssajuoksijat.py --paivita-valimuisti --debug-poikkeukset --debug
 
 Tiedoston koodaus tunnistetaan automaattisesti UTF-8-, Windows-1252- ja Latin-1-muodoista.
 CSV-erotin tunnistetaan puolipisteen ja pilkun perusteella.
+`100mcLista.csv` on 100 Marathon Club Finland ry:n omaisuutta, eikä MIT-lisenssi kata tätä tiedostoa.
 
 `update_100mc_lista.py` hakee uusimman listan Satamc:n verkkosivuston linkittämästä julkisesta
 100+ maratonin taulukosta ja tallentaa sen skriptin vieressä olevaan `100mcLista.csv`-tiedostoon.
@@ -279,3 +280,9 @@ Koska välimuisti ja debug-, tulos- ja lokitiedostot ovat ajon tuotoksia, ne on 
 - Jos tulosta koskeva HTML-rakenne on poikkeava, aja `--debug-poikkeukset --debug-tekstit` ja tarkista
   osioiden jakautuminen.
 - Isolla `--kaikki-sivut`-ajolla voi olla erittäin pitkä runtime. Aloita pienemmällä sivumäärällä.
+
+## Lisenssi
+
+Tämän tietovaraston alkuperäinen lähdekoodi ja dokumentaatio ovat MIT-lisensoituja.
+`100mcLista.csv` ja muu kolmannen osapuolen sisältö eivät kuulu lisenssin piiriin.
+Katso tarkemmat ehdot [LICENSE-tiedostosta](LICENSE).
