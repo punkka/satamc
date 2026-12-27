@@ -128,6 +128,23 @@ Vaihtoehdolla `--valimuistin-max-paivaa 0` vanhenemista ei oteta käyttöön.
 `monimaraton_poikkeukset.json` sisältää URL-kohtaisia jäsennykseen käytettäviä poikkeussääntöjä
 epätavallisille tulossivuille, kuten usean päivän tai kellonaikaisen osion sisältäville sivuille.
 
+Poikkeustiedoston muoto on:
+
+```json
+{
+  "https://juoksija.fi/tulokset-kisat/esimerkkikisa/": {
+    "tila": "paivamaaraotsikot"
+  }
+}
+```
+
+Tuetut tilat ovat:
+
+- `paivamaaraotsikot` — tulokset on jaettu viikonpäivä- tai pp.kk.vvvv-otsikoilla
+- `pvm_klo` — tulokset on jaettu pp.kk.vvvv klo hh-otsikoilla
+
+Tuntematon tai puuttuva tila ohitetaan oletusjäsennyksellä. URL-osoite normalisoidaan ennen hakua.
+
 Koska välimuisti ja debug-, tulos- ja lokitiedostot ovat ajon tuotoksia, ne on määritetty
 `.gitignore`-tiedostossa ohitettaviksi versionhallinnassa.
 

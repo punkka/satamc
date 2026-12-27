@@ -259,10 +259,21 @@ def lataa_json_sanakirja(polku):
 def lataa_poikkeukset(polku):
     raaka = lataa_json_sanakirja(polku)
     normalisoitu = {}
+    tuetut_tilat = {"pvm_klo", "paivamaaraotsikot"}
     for url, asetus in raaka.items():
         avain = normalisoi_url(url)
         if avain:
-            normalisoitu[avain] = asetus
+            if not isinstance(asetus, dict):
+                print(f"Varoitus: poikkeuksen {avain} asetuksen tulee olla JSON-objekti; ohitetaan.")
+                continue
+            tila = asetus.get("tila")
+            if tila not in tuetut_tilat:
+                print(
+                    f"Varoitus: poikkeuksen {avain} tila '{tila}' ei ole tuettu; "
+                    "käytetään oletusjäsennystä."
+                )
+                continue
+            normalisoitu[avain] = {"tila": tila}
     return normalisoitu
 
 
@@ -485,7 +496,9 @@ def poimi_artikkelin_teksti(soup):
     if not artikkeli:
         return ""
     for tag in artikkeli.select(
-        "nav, aside, footer, .sharedaddy, .jp-relatedposts, .comments-area"
+        "nav, aside, footer, script, style, noscript, form,"
+        " .sharedaddy, .jp-relatedposts, .comments-area,"
+        " .cmplz-cookiebanner, .wpp-list"
     ):
         tag.decompose()
     return artikkeli.get_text("\n", strip=True)
@@ -585,7 +598,7 @@ def jaa_paivamaaraotsikoilla(artikkeli_teksti_raaka):
 
 
 OTSIKKO_PVM_KLO_KAAVA = re.compile(
-    r"(?P<pv>[1-9]|[12][0-9]|3[01])\.(?P<kk>[1-9]|1[0-2])\.(?P<vv>\d{4})"
+    r"(?P<pv>0?[1-9]|[12][0-9]|3[01])\.(?P<kk>0?[1-9]|1[0-2])\.(?P<vv>\d{4})"
     r"\s+klo\.?\s+(?P<hh>[0-9]|1[0-9]|2[0-3])(?:[:.]\d{2})?(?:[\s–—\-:|,.)]|$)",
     re.IGNORECASE,
 )
