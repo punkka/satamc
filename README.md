@@ -30,6 +30,7 @@ Skripti:
 - `satamc_ranking.py` — Top 10 -järjestäminen
 - `satamc_output.py` — syötejuoksijoiden luku ja CSV-tulosteiden kirjoitus
 - `satamc_html_output.py` — yhdistettyjen ja erillisten HTML-raporttien kirjoitus
+- `update_100mc_lista.py` — 100mc-listan päivitys Satamc:n julkaisemasta taulukosta
 
 ## Asennus
 
@@ -158,6 +159,40 @@ python laske_kanssajuoksijat.py --paivita-valimuisti --debug-poikkeukset --debug
 
 Tiedoston koodaus tunnistetaan automaattisesti UTF-8-, Windows-1252- ja Latin-1-muodoista.
 CSV-erotin tunnistetaan puolipisteen ja pilkun perusteella.
+
+`update_100mc_lista.py` hakee uusimman listan Satamc:n verkkosivuston linkittämästä julkisesta
+100+ maratonin taulukosta ja tallentaa sen skriptin vieressä olevaan `100mcLista.csv`-tiedostoon.
+Aja komennot projektin juurikansiosta; tarvitset verkkoyhteyden. Suorita ensin kuiva-ajo, joka
+lataa ja tarkistaa datan muuttamatta paikallista tiedostoa.
+
+Windows PowerShellissä:
+
+```powershell
+python update_100mc_lista.py --dry-run
+```
+
+Linuxissa ja macOS:ssa:
+
+```bash
+python3 update_100mc_lista.py --dry-run
+```
+
+Kun kuiva-ajo onnistuu, tee varsinainen päivitys samalla komennolla poistamalla `--dry-run`.
+Esimerkiksi PowerShellissä:
+
+```powershell
+python update_100mc_lista.py
+```
+
+Linuxissa ja macOS:ssa:
+
+```bash
+python3 update_100mc_lista.py
+```
+
+Päivitys korvaa paikallisen CSV-tiedoston vasta, kun lataus, otsikkorivi ja juoksijatiedot on
+validoitu. Tiedosto kirjoitetaan atomisesti, joten epäonnistunut lataus tai virheellinen vastaus
+ei korvaa aiempaa listaa.
 
 ## Tulostiedostot
 
