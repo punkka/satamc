@@ -31,7 +31,56 @@ Skripti:
 - `satamc_output.py` — syötejuoksijoiden luku ja CSV-tulosteiden kirjoitus
 - `satamc_html_output.py` — yhdistettyjen ja erillisten HTML-raporttien kirjoitus
 
-Suositeltu virtual environment-asennus Windowsissa:
+## Asennus
+
+Suorita järjestelmän Python-asennus käyttöjärjestelmäsi ohjeilla. Linuxissa pakettien nimet
+vaihtelevat jakelun mukaan. Esimerkkejä:
+
+**Ubuntu ja Debian**
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv python3-pip
+```
+
+**Fedora**
+
+```bash
+sudo dnf install python3 python3-pip
+```
+
+**Arch Linux**
+
+```bash
+sudo pacman -S python python-pip
+```
+
+**openSUSE**
+
+```bash
+sudo zypper install python3 python3-pip
+```
+
+**macOS**
+
+Asenna Python 3 esimerkiksi [Homebrew'lla](https://brew.sh/):
+
+```bash
+brew install python
+```
+
+Voit myös asentaa Pythonin [virallisesta macOS-asennuspaketista](https://www.python.org/downloads/macos/).
+
+Siirry projektin juurikansioon ja luo virtuaaliympäristö. Linuxissa ja macOS:ssa:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
+```
+
+Windows PowerShellissä:
 
 ```powershell
 python -m venv .venv
@@ -39,6 +88,12 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
+
+Asenna riippuvuudet aina virtuaaliympäristöön. Joissakin Linux-jakeluissa järjestelmän Python ei
+salli pakettien asentamista suoraan `pip`-komennolla; virtuaaliympäristö välttää tämän ongelman.
+
+Seuraavissa komennoissa käytetään `python`-komentoa. Linuxissa ja macOS:ssa käytä sen sijaan
+`python3`-komentoa.
 
 Tarkista asetukset ennen ajon alkamista:
 
@@ -48,7 +103,7 @@ python laske_kanssajuoksijat.py --help
 
 ## Käyttö
 
-Aja skripti oletusasetuksilla:
+Aja skripti oletusasetuksilla projektin juurikansiosta:
 
 ```powershell
 python laske_kanssajuoksijat.py
@@ -57,7 +112,7 @@ python laske_kanssajuoksijat.py
 ## Testit
 
 Testit käyttävät Pythonin standardikirjaston `unittest`-testirunkoa. Aja koko
-offline-testikokonaisuus projektin juuresta:
+offline-testikokonaisuus projektin juuresta (Linuxissa ja macOS:ssa käytä `python3`-komentoa):
 
 ```powershell
 python -m unittest discover -v
